@@ -1,24 +1,14 @@
-# RunPod ComfyUI — MiniMax H3 workflows
+# Two-pass image-to-video
 
-Only store validated workflows for this repository's model family here.
+From the repository root, supply a PNG first frame. The API graph is a native ComfyUI adaptation. The upstream UI reference is downloaded separately by the provisioner.
 
-1. Start from the upstream template/documentation linked in the repository README.
-2. Open it in the same ComfyUI build as the worker image.
-3. Confirm every custom node is installed and every model filename matches `config/models.json`.
-4. Run a small test generation.
-5. Export with **Workflow → Export (API)**.
-6. Save the API-format JSON in this directory with a descriptive name.
+    python scripts/request.py frame.png --prompt "Slow camera pan over the valley" > request.json
+    python scripts/request.py frame.png --sampler lcm --steps 10 --attention sla > alternate.json
 
-Do not add UI-format workflow JSON as if it were directly executable by the RunPod Serverless worker.
+The first pass uses 960×544, 124 frames and Euler/simple at 8 steps. The learned 3D latent upscaler targets 1344×768. The second sampler uses 0.35 denoise. Both passes use CFG 1. Choose 6–8 Euler or 8–12 LCM steps. Change the seed with --seed. No extra LoRA is loaded.
 
-## Civitai downloads
+VSA keeps 10% of tiles from 0.2 through 1.0 with no excluded blocks. SLA keeps 13%. Use --attention dense if kernels or model gates are incompatible. Actual sparse execution depends on GPU and kernel support.
 
-Civitai assets are downloaded to the Network Volume using `scripts/download_civitai.py`; do not embed API tokens or downloader nodes with literal credentials in workflow JSON. Keep the API token in the `CIVITAI_API_TOKEN` environment secret.
+Submit the generated JSON to RunPod /run from your backend. The worker expects input.workflow and input.images. The graph saves an MP4 with audio and a preview under /runpod-volume/outputs/h3 using a unique prefix. Retrieve the video from the mounted volume. The stock handler may return only the preview. Manage retention on this volume.
 
-## Build a request
-
-Start with the MiniMax H3 first-frame image-to-video template in ComfyUI. Select the pruned INT8 FL2VA model, the NVFP4 encoder, both VAEs and the 768p four-step FL2V LoRA from config/models.json. Export in API format with one LoadImage node.
-
-    python scripts/request.py workflows/h3.api.json frame.png > request.json
-
-The script binds the first frame locally. Send request.json as the POST body to your endpoint's /run route using your application backend. Test a short clip and verify both video and audio delivery before scaling up. The base handler may need customization to return MP4 files. No tested H3 graph ships here yet.
+The [LokkenJP hybrid reference](https://huggingface.co/LokkenJP/TenEros_Max_optimized_learned/tree/main/SampleWorkFlowTwoPassOptimized/Previous%20Hybrid%20ErosMax) is for UI inspection. The provisioner stores the simple v4b JSON under models/workflow_references. Review file names and custom nodes before using it. The API graph has not been GPU-tested.

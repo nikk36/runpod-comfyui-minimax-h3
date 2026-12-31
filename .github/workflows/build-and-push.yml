@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "docker/**"
+      - "workflows/**"
       - "config/**"
       - "scripts/**"
       - ".github/workflows/build-and-push.yml"
@@ -37,6 +38,8 @@ jobs:
           context: .
           file: docker/Dockerfile
           push: true
-          tags: ghcr.io/nikk36/runpod-comfyui-minimax-h3:latest
+          tags: |
+            ghcr.io/nikk36/runpod-comfyui-minimax-h3:latest
+            ghcr.io/nikk36/runpod-comfyui-minimax-h3:sha-${{ github.sha }}
           build-args: |
             RUNPOD_COMFYUI_TAG=${{ vars.RUNPOD_COMFYUI_TAG || '5.1.0-base' }}

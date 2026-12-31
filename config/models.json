@@ -3,12 +3,12 @@
   "volume_model_root": "models",
   "profiles": {
     "minimax-h3-i2v": {
-      "description": "MiniMax H3 image-to-video profile using Comfy-Org pruned INT8 ConvRot checkpoint, quantized video VAE, audio VAE, and Qwen3VL encoder.",
+      "description": "10Eros-Max hybrid INT8 HQ two-pass I2V",
       "license": "MiniMax commercial license required for commercial use of locally generated outputs; verify current terms.",
       "files": [
         {
-          "repo_id": "Comfy-Org/MiniMax-H3",
-          "filename": "diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors",
+          "repo_id": "TenStrip/10Eros-Max",
+          "filename": "10Eros_Max_8stepTurbo_v1.0_hybrid-int8_HQ.safetensors",
           "target": "diffusion_models"
         },
         {
@@ -28,8 +28,13 @@
         },
         {
           "repo_id": "Comfy-Org/MiniMax-H3",
-          "filename": "loras/minimax_h3_fl2v_turbo_4step_v1.0_768p_comfyui_bf16.safetensors",
-          "target": "loras"
+          "filename": "latent_upscale_models/minimax_h3_latent_upscaler_3d_v1_bf16.safetensors",
+          "target": "latent_upscale_models"
+        },
+        {
+          "repo_id": "LokkenJP/TenEros_Max_optimized_learned",
+          "filename": "SampleWorkFlowTwoPassOptimized/Previous Hybrid ErosMax/H3_Turbo_2Pass_ErosMax_v1_simple_v4b.json",
+          "target": "workflow_references"
         }
       ]
     }

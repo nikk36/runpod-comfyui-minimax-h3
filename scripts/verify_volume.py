@@ -21,6 +21,8 @@ def main() -> int:
             parser.error(f"Unknown profile: {name}")
         print(f"\n[{name}]")
         for item in manifest["profiles"][name]["files"]:
+            if item["target"] == "workflow_references":
+                continue
             path = base / item["target"] / Path(item["filename"]).name
             if path.is_file() and path.stat().st_size > 0:
                 print(f"OK      {path} ({path.stat().st_size:,} bytes)")

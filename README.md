@@ -1,93 +1,21 @@
-# runpod-comfyui-minimax-h3
-min vid
+# MiniMax H3 · 10Eros-Max v1.0
 
+This worker uses the TenStrip 8-step hybrid INT8 HQ merge, Qwen3-VL NVFP4, both Comfy-Org VAEs and the H3 latent upscaler. The default graph has no stacked LoRA. See [workflow settings and requests](workflows/README.md).
 
-# RunPod ComfyUI — MiniMax H3
+## Rollout
 
-MiniMax H3 video generation with its dedicated diffusion model, Qwen3VL encoder, VAEs, and H3 Turbo LoRA.
-
-See the [request builder](workflows/README.md). GPU compatibility, media delivery and the H3 graph still need validation.
-
-## Deployment target
-
-- **GPU planning:** 48 GB VRAM preferred; the text encoder and video model make memory planning important.
-- **RunPod worker:** official `runpod/worker-comfyui` base image, pinned through `RUNPOD_COMFYUI_TAG`.
-- **Persistent storage:** RunPod Network Volume. Model weights are not stored in Git or baked into the image.
-- **Container mount:** Serverless Network Volume is expected at `/runpod-volume`; provisioning Pods commonly expose it at `/workspace`.
-
-## Repository boundaries
-
-This repository is intentionally model-specific. Keep only this model family's checkpoints, encoders, VAEs, LoRAs, custom-node requirements, and API-format workflows here. Do not copy workflows or nodes from the other model repositories without validating compatibility.
-
-## Model profiles
-
-- `minimax-h3-i2v`
-
-The exact download manifest is `config/models.json`. Downloads are opt-in; nothing is automatically downloaded during worker startup.
-
-## Provision the Network Volume
-
-Install the provisioning dependency:
+1. On a provisioning Pod with the target volume mounted at /workspace, check out this revision and run the commands below. Set HF_TOKEN privately if needed. Existing H3 files can remain. Allow space for the new weights, temporary downloads and video output.
+2. Wait for GitHub Actions to publish ghcr.io/nikk36/runpod-comfyui-minimax-h3:sha-COMMIT using the full commit hash. Select that image on a test endpoint with this volume mounted at /runpod-volume. Startup checks that required weights exist. The image contains ComfyUI 0.50.0 and targets PyTorch 2.10 with CUDA 13.0. Use a compatible NVIDIA host driver.
+3. Start testing on the original 48 GB GPU tier. 12–16 GB is an unverified offload target and needs substantial host RAM. Verify the preview, MP4, audio, peak memory and sparse kernel selection before switching traffic. Existing clients must send the new request graph.
+4. To roll back, restore the previous image digest and prior request graph. Keep the old model files until validation succeeds.
 
 ```bash
 python -m pip install -r requirements-provision.txt
-```
-
-Then download the model profile(s) to the mounted volume:
-
-```bash
 python scripts/download_models.py --profile minimax-h3-i2v --root /workspace
-```
-
-For gated or authenticated Hugging Face downloads, set `HF_TOKEN` in the provisioning environment. Never commit tokens. Verify the files:
-
-```bash
 python scripts/verify_volume.py --root /workspace
 ```
 
-## Build and publish
-
-
-The included GitHub Actions workflow publishes to:
-
-```text
-ghcr.io/nikk36/runpod-comfyui-minimax-h3:latest
-```
-
-Set the repository variable `RUNPOD_COMFYUI_TAG` to a currently supported and tested `runpod/worker-comfyui` base-image tag. The starter value is a placeholder baseline and must be checked against the official releases before deployment.
-
-## RunPod Serverless endpoint
-
-1. Build the image through GitHub Actions.
-2. Create a RunPod Serverless endpoint using the GHCR image.
-3. Attach the Network Volume populated above.
-4. Select a GPU consistent with the planning note above.
-5. Set conservative max workers and a timeout suitable for model loading and generation.
-6. Submit a ComfyUI **API-format** workflow exported from the matching model's ComfyUI workflow.
-
-The official worker accepts API-format workflow JSON. Use `/run` for asynchronous jobs or `/runsync` for synchronous jobs, then retrieve outputs through the worker response.
-
-## Workflows
-
-Official starting points and documentation:
-
-- https://huggingface.co/Comfy-Org/MiniMax-H3
-
-Import the matching workflow into the same ComfyUI version used by the worker, validate all nodes and model filenames, then export using **Workflow → Export (API)**. Store the resulting API JSON under `workflows/`. Do not treat a UI-format workflow JSON as a Serverless API workflow.
-
-## License and usage
-
-MiniMax's commercial license applies to commercial use of locally generated outputs; verify current terms.
-
-Review the upstream model and LoRA licenses and access terms before redistributing weights or using generated outputs commercially.
-
-## Security and operations
-
-- Never commit model weights, generated media, API keys, or Hugging Face tokens.
-- Pin the worker base-image tag and any custom-node revisions for repeatable builds.
-- Keep model downloads on the Network Volume.
-- Test cold-start, peak VRAM, generation timeout, and output handling before enabling production traffic.
-
+Review the [merge model card](https://huggingface.co/TenStrip/10Eros-Max) and upstream license terms before use.
 
 ## Download additional models and LoRAs from Civitai
 

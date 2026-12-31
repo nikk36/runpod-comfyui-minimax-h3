@@ -1,0 +1,11 @@
+h3:
+  base_path: /runpod-volume/models
+  diffusion_models: diffusion_models/
+  text_encoders: text_encoders/
+  latent_upscale_models: latent_upscale_models/
+  vae: vae/
+  loras: loras/
+  checkpoints: checkpoints/
+  embeddings: embeddings/
+  controlnet: controlnet/
+  upscale_models: upscale_models/

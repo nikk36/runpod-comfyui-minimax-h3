@@ -52,8 +52,6 @@ def main() -> int:
         # move the requested file into ComfyUI's canonical model folder.
         if downloaded_path.resolve() != target_path.resolve():
             target_path.parent.mkdir(parents=True, exist_ok=True)
-            if target_path.exists():
-                target_path.unlink()
             downloaded_path.replace(target_path)
         print(f"READY: {target_path} ({target_path.stat().st_size:,} bytes)")
 
