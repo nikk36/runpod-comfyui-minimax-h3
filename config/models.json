@@ -37,6 +37,16 @@
           "target": "workflow_references"
         }
       ]
+    },
+    "minimax-h3-ref": {
+      "optional": true,
+      "files": [
+        {
+          "repo_id": "Comfy-Org/MiniMax-H3",
+          "filename": "diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+          "target": "diffusion_models"
+        }
+      ]
     }
   }
 }

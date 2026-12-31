@@ -14,7 +14,7 @@ def main() -> int:
     parser.add_argument("--profile", help="Optional profile to verify; otherwise verify all profiles")
     args = parser.parse_args()
     base = Path(args.root).expanduser().resolve() / manifest.get("volume_model_root", "models")
-    names = [args.profile] if args.profile else list(manifest["profiles"])
+    names = [args.profile] if args.profile else [k for k,v in manifest["profiles"].items() if not v.get("optional")]
     missing = []
     for name in names:
         if name not in manifest["profiles"]:

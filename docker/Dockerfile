@@ -6,7 +6,7 @@ FROM runpod/worker-comfyui:${RUNPOD_COMFYUI_TAG}
 LABEL org.opencontainers.image.title="RunPod ComfyUI — MiniMax H3"
 LABEL org.opencontainers.image.description="10Eros-Max hybrid INT8 HQ two-pass I2V"
 
-# Keep model weights on the RunPod Network Volume, not in this image.
+# By default keep model weights on the RunPod Network Volume, not in this image.
 # Keep the RunPod entrypoint and volume mapping, replace the bundled ComfyUI.
 WORKDIR /
 RUN git clone --depth 1 --branch v0.50.0 https://github.com/Comfy-Org/ComfyUI.git /tmp/comfy-release \
@@ -36,4 +36,16 @@ RUN python -m pip install --no-cache-dir 'boto3>=1.35,<2' \
  && cp /opt/runpod-comfyui/scripts/video_handler.py /handler.py \
  && python -c "import av, boto3, stock_handler; assert callable(stock_handler.get_history) and callable(stock_handler.handler)" \
  && python /opt/runpod-comfyui/scripts/test_video.py
+ENV PYTHONPATH=/opt/runpod-comfyui/scripts:/
+RUN python /opt/runpod-comfyui/scripts/test_profiles.py
+ARG BAKE_MODELS=0
+ARG BAKE_REF=0
+RUN --mount=type=secret,id=HF_TOKEN set -eu; \
+    if [ "$BAKE_MODELS" = 1 ]; then \
+      export H3_BAKE=1 HF_HOME=/tmp/h3hf; \
+      if [ -f /run/secrets/HF_TOKEN ]; then export HF_TOKEN="$(cat /run/secrets/HF_TOKEN)"; fi; \
+      python /opt/runpod-comfyui/scripts/download_models.py --profile minimax-h3-i2v --root /comfyui; \
+      if [ "$BAKE_REF" = 1 ]; then python /opt/runpod-comfyui/scripts/download_models.py --profile minimax-h3-ref --root /comfyui; fi; \
+      rm -rf /tmp/h3hf; touch /opt/runpod-comfyui/baked; \
+    else test "$BAKE_REF" = 0; fi
 CMD ["bash", "/opt/runpod-comfyui/scripts/start-h3.sh"]

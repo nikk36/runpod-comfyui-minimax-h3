@@ -29,6 +29,8 @@ def main() -> int:
     print(f"Provisioning profile: {args.profile}")
     print(f"Target model root: {model_root}")
     for item in profiles[args.profile]["files"]:
+        if item["target"] == "workflow_references" and os.getenv("H3_BAKE"):
+            continue
         repo_id = item["repo_id"]
         filename = item["filename"]
         target_dir = model_root / item["target"]

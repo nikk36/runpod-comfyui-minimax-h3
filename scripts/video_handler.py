@@ -81,9 +81,14 @@ def run(job, upstream, root=ROOT, probe=inspect_video):
     return deliver(result, root)
 
 
-if __name__ == "__main__":
-    import runpod
+def make_handler():
     import stock_handler
+    from profiles import dispatch
     original = stock_handler.get_history
     stock_handler.get_history = lambda prompt_id: split_history(original(prompt_id), prompt_id)
-    runpod.serverless.start({"handler": lambda job: run(job, stock_handler.handler)})
+    return lambda job: dispatch(job, lambda item: run(item, stock_handler.handler))
+
+
+if __name__ == "__main__":
+    import runpod
+    runpod.serverless.start({"handler": make_handler()})
