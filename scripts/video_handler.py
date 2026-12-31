@@ -1,3 +1,4 @@
+from delivery import deliver
 """RunPod adapter for H3. Keep the upstream transport and image handling."""
 from contextvars import ContextVar
 from pathlib import Path
@@ -77,7 +78,7 @@ def run(job, upstream, root=ROOT, probe=inspect_video):
     result["videos"] = videos
     if result.get("status") == "success_no_images":
         result.pop("status")
-    return result
+    return deliver(result, root)
 
 
 if __name__ == "__main__":

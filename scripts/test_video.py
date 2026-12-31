@@ -30,3 +30,24 @@ with tempfile.TemporaryDirectory() as tmp:
     info = inspect_video(path)
     assert info["has_audio"] and info["width"] == info["height"] == 32
     print("Real MP4 decoding and audio stream detection passed")
+
+    import os
+    from unittest.mock import patch
+    from delivery import deliver
+    def sample():
+        return {"images": [], "videos": [{"filename":path.name,"size_bytes":path.stat().st_size}]}
+    with patch.dict(os.environ, {}, clear=True):
+        inline = deliver(sample(),root)["videos"][0]
+        assert b64decode(inline["data"]) == path.read_bytes()
+        large = sample()
+        large["images"] = ["x"*9000]
+        assert deliver(large,root,budget=10000)["videos"][0]["delivery"] == "volume"
+        os.environ["H3_S3_BUCKET"] = "test"
+        signed = deliver(sample(),root,lambda p,b: "https://example.org/"+p.name,budget=1)
+        assert signed["videos"][0]["url"].endswith(path.name)
+        def fail(*args):
+            raise OSError("private details")
+        fallback = deliver(sample(),root,fail,budget=1)
+        assert fallback["videos"][0]["delivery"] == "volume"
+        assert "private details" not in str(fallback)
+    print("MP4 round trip, preview budget, simulated signed link and fallback passed")

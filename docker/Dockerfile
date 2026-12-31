@@ -30,8 +30,10 @@ ENV COMFYUI_MODEL_PATH=/runpod-volume/models
 COPY workflows/ /opt/runpod-comfyui/workflows/
 COPY config/extra_model_paths.yaml /comfyui/extra_model_paths.yaml
 RUN python /opt/runpod-comfyui/scripts/test_profile.py
-RUN mv /handler.py /stock_handler.py \
+RUN python -m pip install --no-cache-dir 'boto3>=1.35,<2' \
+ && cp /opt/runpod-comfyui/scripts/delivery.py /delivery.py \
+ && mv /handler.py /stock_handler.py \
  && cp /opt/runpod-comfyui/scripts/video_handler.py /handler.py \
- && python -c "import av, stock_handler; assert callable(stock_handler.get_history) and callable(stock_handler.handler)" \
+ && python -c "import av, boto3, stock_handler; assert callable(stock_handler.get_history) and callable(stock_handler.handler)" \
  && python /opt/runpod-comfyui/scripts/test_video.py
 CMD ["bash", "/opt/runpod-comfyui/scripts/start-h3.sh"]

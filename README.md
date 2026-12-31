@@ -1,5 +1,7 @@
 # MiniMax H3 · 10Eros-Max v1.0
 
+[MP4 delivery setup](workflows/README.md#video-delivery) — inline Base64 by default, optional private signed links for larger videos, and persistent volume fallback.
+
 This worker uses the TenStrip 8-step hybrid INT8 HQ merge, Qwen3-VL NVFP4, both Comfy-Org VAEs and the H3 latent upscaler. The default graph has no stacked LoRA. See [workflow settings and requests](workflows/README.md).
 
 ## Rollout
