@@ -4,7 +4,18 @@
 
 This worker uses the TenStrip 8-step hybrid INT8 HQ merge, Qwen3-VL NVFP4, both Comfy-Org VAEs and the H3 latent upscaler. The default graph has no stacked LoRA. See [workflow settings and requests](workflows/README.md).
 
-## Rollout
+## Direct RunPod GitHub deployment without a volume
+
+Choose main and enter **Dockerfile** at the repository root for a private build. Use the repository root as build context. The default root build downloads the five I2V weights from config/models.json into /comfyui/models. Do not publish this image or its build cache. Verify license rights and keep the build private. No model files or credentials are committed here.
+
+- Select all data centers, no network volume, one GPU per worker, zero active workers and one maximum worker. Choose available 48 GB or larger Flex categories within your budget. Allow 120 GB container disk for the fallback and optional models.
+- Set H3_STORAGE=local to force worker-local storage. The default auto mode uses a complete mounted core profile when present, otherwise local files. H3_STORAGE=volume requires a provisioned volume.
+- RunPod GitHub builds have an 80 GB image cap and 30 minute Docker step timeout. If the root build exceeds either limit or a model needs authentication, use **docker/Dockerfile** instead. This is also the slim image published by GitHub Actions. It downloads missing weights at startup without a volume. Allow for billed downloads on each fresh worker. Supply HF_TOKEN as an endpoint secret when needed. Runtime secrets cannot authenticate the earlier Docker build.
+- For reference video set H3_ENABLE_REF=1. This downloads the additional ref2va checkpoint on local startup when absent. Leave unset for I2V. Local adapters and outputs are transient.
+- Test with a short draft first. Configure [signed links](workflows/README.md#video-delivery) before generating large clips. The worker can omit previews to fit the MP4. Oversized results without working object storage return an error and cannot be recovered from a volume.
+- To update the build definitions together, keep both Dockerfiles identical except their comments and BAKE_MODELS default. Never enable weight baking in the public publishing workflow.
+
+## Optional network volume rollout
 
 1. On a provisioning Pod with the target volume mounted at /workspace, check out this revision and run the commands below. Set HF_TOKEN privately if needed. Existing H3 files can remain. Allow space for the new weights, temporary downloads and video output.
 2. Wait for GitHub Actions to publish ghcr.io/nikk36/runpod-comfyui-minimax-h3:sha-COMMIT using the full commit hash. Select that image on a test endpoint with this volume mounted at /runpod-volume. Startup checks that required weights exist. The image contains ComfyUI 0.50.0 and targets PyTorch 2.10 with CUDA 13.0. Use a compatible NVIDIA host driver.
@@ -97,7 +108,7 @@ Local names are relative to models/loras. Remote files up to 2 GiB are cached by
 
 ## Optional private image with weights
 
-GitHub Actions continues publishing the lightweight configuration without model weights. On a builder with sufficient disk and authorized access, export HF_TOKEN privately and run
+GitHub Actions builds docker/Dockerfile without model weights. The root Dockerfile already enables BAKE_MODELS. On a builder with sufficient disk and authorized access, export HF_TOKEN privately and run
 
 ```bash
 docker buildx build --platform linux/amd64 --secret id=HF_TOKEN,env=HF_TOKEN --build-arg BAKE_MODELS=1 --build-arg BAKE_REF=1 -f docker/Dockerfile -t h3:private --load .

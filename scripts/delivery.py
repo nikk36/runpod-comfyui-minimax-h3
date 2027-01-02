@@ -27,12 +27,17 @@ def publish(path, bucket):
 
 
 def deliver(result, root, upload=publish, budget=BUDGET):
+    ephemeral = os.getenv("H3_EPHEMERAL") == "1"
     bucket = os.getenv("H3_S3_BUCKET")
     for clip in result["videos"]:
+        if ephemeral:
+            clip.pop("volume_path", None)
         clip.update(delivery="volume", mime_type="video/mp4")
     for clip in result["videos"]:
         path = root / clip["filename"]
         encoded_size = 4 * ((clip["size_bytes"] + 2) // 3)
+        if ephemeral and encoded_size + len(json.dumps(result)) + 4096 > budget:
+            result.pop("images", None)  # Prefer the MP4 over the preview.
         if encoded_size + len(json.dumps(result)) + 4096 <= budget:
             clip.update(delivery="base64", data=base64.b64encode(path.read_bytes()).decode("ascii"))
         elif bucket:
@@ -43,4 +48,8 @@ def deliver(result, root, upload=publish, budget=BUDGET):
                 clip["delivery_warning"] = "Upload or signing failed. Retrieve the saved volume file."
         else:
             clip["delivery_warning"] = "Inline budget exceeded. Configure H3_S3_BUCKET for links."
+        if ephemeral:
+            if clip["delivery"] == "volume":
+                return {"error": "MP4 exceeds inline limit and no signed URL was delivered. Check H3_S3 settings or use draft quality."}
+            path.unlink(missing_ok=True)
     return result

@@ -1,8 +1,10 @@
 #!/bin/bash
 set -eu
 base=/opt/runpod-comfyui
-root=/runpod-volume
-if [ -f "$base/baked" ]; then root=/comfyui; fi
+root=$(python "$base/scripts/prepare_h3.py")
+export H3_EPHEMERAL=0
+if [ "$root" = /comfyui ]; then export H3_EPHEMERAL=1; fi
+echo "Using H3 models under $root/models"
 export H3_MODEL_ROOT="$root/models" COMFYUI_MODEL_PATH="$root/models"
 python "$base/scripts/verify_volume.py" --root "$root"
 mkdir -p /runpod-volume/outputs/h3 /comfyui/output
