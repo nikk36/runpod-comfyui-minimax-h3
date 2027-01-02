@@ -51,3 +51,26 @@ with tempfile.TemporaryDirectory() as tmp:
         assert fallback["videos"][0]["delivery"] == "volume"
         assert "private details" not in str(fallback)
     print("MP4 round trip, preview budget, simulated signed link and fallback passed")
+
+    # Test the exact SaveVideo naming convention and both delivery modes.
+    from video_handler import ROOT
+    assert ROOT == Path("/comfyui/output/h3")
+    local = root/"output"/"h3"
+    local.mkdir(parents=True)
+    archive = root/"archive"
+    archive.mkdir()
+    def save(job):
+        prefix = job["input"]["workflow"]["19"]["inputs"]["filename_prefix"]
+        target = root/"output"/(prefix+"_00001_.mp4")
+        assert target.resolve().parent == local and not local.is_symlink()
+        target.write_bytes(path.read_bytes())
+        return {"images":[]}
+    with patch.dict(os.environ,{"H3_EPHEMERAL":"1"},clear=True):
+        clip = run(job,save,local)["videos"][0]
+        assert b64decode(clip["data"]) == path.read_bytes()
+        assert not list(local.iterdir()) and "volume_path" not in clip
+    with patch.dict(os.environ,{"H3_EPHEMERAL":"0","H3_ARCHIVE_DIR":str(archive)},clear=True):
+        clip = run(job,save,local)["videos"][0]
+        assert (archive/clip["filename"]).read_bytes() == path.read_bytes()
+        assert not list(local.iterdir()) and clip["volume_path"]=="outputs/h3/"+clip["filename"]
+    print("Node 19 local SaveVideo delivery and optional volume archive passed")

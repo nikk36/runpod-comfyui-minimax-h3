@@ -1,10 +1,13 @@
 from delivery import deliver
 """RunPod adapter for H3. Keep the upstream transport and image handling."""
+import os
+import shutil
+import tempfile
 from contextvars import ContextVar
 from pathlib import Path
 from uuid import uuid4
 
-ROOT = Path("/runpod-volume/outputs/h3")
+ROOT = Path("/comfyui/output/h3")
 active = ContextVar("active", default=None)
 
 
@@ -64,7 +67,7 @@ def run(job, upstream, root=ROOT, probe=inspect_video):
     for node_id, prefix in targets.items():
         files = sorted(root.glob(prefix + "_*.mp4"))
         if not files:
-            return {"error":"Missing MP4 on the network volume", "node_id":node_id}
+            return {"error":"Missing MP4 in ComfyUI output/h3", "node_id":node_id}
         for path in files:
             try:
                 if path.is_symlink() or not path.is_file() or not path.stat().st_size:
@@ -78,6 +81,25 @@ def run(job, upstream, root=ROOT, probe=inspect_video):
     result["videos"] = videos
     if result.get("status") == "success_no_images":
         result.pop("status")
+    archive = os.getenv("H3_ARCHIVE_DIR")
+    if archive:
+        destination = Path(archive)
+        for clip in videos:
+            source = root / clip["filename"]
+            tmp = None
+            try:
+                with tempfile.NamedTemporaryFile(dir=destination, delete=False) as stream:
+                    tmp = Path(stream.name)
+                    with source.open("rb") as src:
+                        shutil.copyfileobj(src, stream)
+                tmp.replace(destination / source.name)
+            except OSError as exc:
+                return {"error":"Could not archive validated video", "reason":type(exc).__name__}
+            finally:
+                if tmp is not None:
+                    tmp.unlink(missing_ok=True)
+            source.unlink()
+        root = destination
     return deliver(result, root)
 
 
